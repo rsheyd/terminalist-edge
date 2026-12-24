@@ -61,6 +61,22 @@ impl LocalStorage {
             std::fs::create_dir_all(parent).context("Failed to create database directory")?;
         }
 
+        #[cfg(unix)]
+        if db_path != std::path::Path::new(":memory:") {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+            // The cache contains backend credentials. Restrict access before SQLite opens it.
+            let file = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .mode(0o600)
+                .open(&db_path)
+                .context("Failed to open local cache")?;
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .context("Failed to restrict local cache permissions")?;
+        }
+
         let database_url = format!("sqlite:{}?mode=rwc", db_path.display());
 
         let mut opt = ConnectOptions::new(database_url);
@@ -68,17 +84,10 @@ impl LocalStorage {
             .min_connections(1)
             .connect_timeout(Duration::from_secs(8))
             .idle_timeout(Duration::from_secs(3600))
-            .sqlx_logging(false);
+            .sqlx_logging(false)
+            .map_sqlx_sqlite_opts(|options| options.foreign_keys(true));
 
         let conn = Database::connect(opt).await?;
-
-        // Enable foreign keys for SQLite
-        conn.execute(Statement::from_string(
-            DbBackend::Sqlite,
-            "PRAGMA foreign_keys = ON;".to_owned(),
-        ))
-        .await?;
-
         let storage = LocalStorage { conn };
         storage.init_schema().await?;
 

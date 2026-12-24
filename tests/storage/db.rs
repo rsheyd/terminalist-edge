@@ -8,9 +8,24 @@ async fn test_local_storage_creation() {
     let first = LocalStorage::new_at(db_path.clone())
         .await
         .expect("first LocalStorage should be created successfully");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        assert_eq!(db_path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    }
+
     let second = LocalStorage::new_at(db_path.clone())
         .await
         .expect("second LocalStorage should reuse the existing database");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        assert_eq!(db_path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+    }
 
     // A second startup must not replace the file underneath the first connection.
     first
