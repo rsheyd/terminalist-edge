@@ -121,6 +121,7 @@ fn test_generate_config_creates_directory() {
 fn ui_state_round_trips_sidebar_layout_separately() {
     let state_path = std::env::temp_dir().join(format!("terminalist-ui-state-{}.toml", uuid::Uuid::new_v4()));
     let state = UiState {
+        home_view: Some("agenda".to_string()),
         sidebar_collapsed: true,
         sidebar_width: 41,
     };
@@ -130,6 +131,7 @@ fn ui_state_round_trips_sidebar_layout_separately() {
 
     assert!(loaded.sidebar_collapsed);
     assert_eq!(loaded.sidebar_width, 41);
+    assert_eq!(loaded.home_view, state.home_view);
     std::fs::remove_file(state_path).unwrap();
 }
 
@@ -142,5 +144,6 @@ fn ui_state_migrates_the_legacy_default_sidebar_width() {
 
     assert!(loaded.sidebar_collapsed);
     assert_eq!(loaded.sidebar_width, 26);
+    assert_eq!(loaded.home_view, None);
     fs::remove_file(state_path).unwrap();
 }

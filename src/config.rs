@@ -52,6 +52,7 @@ pub struct UiConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UiState {
+    pub home_view: Option<String>,
     pub sidebar_collapsed: bool,
     pub sidebar_width: u16,
 }
@@ -114,6 +115,7 @@ impl Default for AiConfig {
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            home_view: None,
             sidebar_collapsed: false,
             sidebar_width: SIDEBAR_DEFAULT_WIDTH,
         }
@@ -123,6 +125,7 @@ impl Default for UiState {
 impl UiState {
     pub fn from_config(config: &UiConfig) -> Self {
         Self {
+            home_view: None,
             sidebar_collapsed: !config.sidebar_visible,
             sidebar_width: config.sidebar_width,
         }

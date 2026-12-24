@@ -962,6 +962,17 @@ impl Component for DialogComponent {
             return Action::None;
         }
 
+        if let Some(DialogType::Settings { options, selected }) = &mut self.dialog_type {
+            match key.code {
+                KeyCode::Esc => return Action::HideDialog,
+                KeyCode::Enter => return Action::SetHomeView(options[*selected].0.clone()),
+                KeyCode::Up | KeyCode::Char('k') => *selected = selected.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => *selected = (*selected + 1).min(options.len() - 1),
+                _ => {}
+            }
+            return Action::None;
+        }
+
         if matches!(self.dialog_type, Some(DialogType::AiTaskManagement { .. })) {
             return self.handle_ai_task_management_key(key);
         }
@@ -1640,6 +1651,9 @@ impl Component for DialogComponent {
                 }
                 DialogType::Error(message) => {
                     self.render_error_dialog(f, rect, &message);
+                }
+                DialogType::Settings { options, selected } => {
+                    system_dialogs::render_settings_dialog(f, rect, &options, selected);
                 }
                 DialogType::Help => {
                     self.render_help_dialog(f, rect);

@@ -389,6 +389,7 @@ pub enum Action {
     ShowHelp(bool),
     ShowDebug(bool),
     ShowDialog(DialogType),
+    SetHomeView(String),
     HideDialog,
     HelpScrollUp,
     HelpScrollDown,
@@ -517,6 +518,10 @@ pub enum DialogType {
     Error(String),
     Info(String),
     Help,
+    Settings {
+        options: Vec<(String, String)>,
+        selected: usize,
+    },
     Logs,
     TaskSearch,
 }

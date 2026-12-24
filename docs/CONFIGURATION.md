@@ -63,7 +63,8 @@ The separate `TODOIST_API_TOKEN` is also read from the environment, but the curr
 ### UI Configuration
 
 - **default_project**: Set the initial view when starting the app
-  - Options: `"inbox"`, `"today"`, `"tomorrow"`, `"upcoming"`, a specific project ID, or project name
+  - Options: `"inbox"`, `"today"`, `"agenda"`, `"tomorrow"`, `"upcoming"`, a specific project ID, or project name
+  - Press `,` in Terminalist to change the Home view. The choice in `ui-state.toml` takes precedence over `default_project`. If the saved project is missing, Terminalist opens Today.
 - **mouse_enabled**: Enable or disable mouse support
 - **sidebar_width**: Width of the sidebar in columns (must be between 15-50)
 - **sidebar_visible**: Initial sidebar state. After the first layout change, Terminalist restores the last expanded/collapsed state and expanded width from `ui-state.toml` beside the user configuration file.

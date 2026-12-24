@@ -42,6 +42,7 @@ currently highlighted task.
 
 ## System
 
+- **`,`** Open Settings and choose the Home view. Use **`↑/↓`** or **`k/j`** to select a smart view or project, **`Enter`** to save and open it, or **`Esc`** to cancel.
 - **`b`** Expand or collapse the Projects & Labels sidebar
 - **`/`** Open task search dialog (search across all tasks)
 - **`r`** Force sync with Todoist

@@ -4,9 +4,32 @@ use crate::ui::layout::LayoutManager;
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
-    widgets::{Block, BorderType, Borders, Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState},
+    widgets::{
+        Block, BorderType, Borders, Clear, List, ListState, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState,
+    },
     Frame,
 };
+
+pub fn render_settings_dialog(f: &mut Frame, area: Rect, options: &[(String, String)], selected: usize) {
+    let dialog = LayoutManager::centered_rect_lines(70, 18, area);
+    f.render_widget(Clear, dialog);
+    let block = Block::bordered()
+        .title(" Settings ")
+        .title_bottom(" ↑/↓ Select  Enter Save  Esc Cancel ");
+    let inner = block.inner(dialog);
+    f.render_widget(block, dialog);
+    let rows = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).split(inner);
+    let heading = ratatui::text::Line::from(vec![
+        ratatui::text::Span::raw("Home view"),
+        ratatui::text::Span::styled("  Opens when Terminalist starts", Style::default().fg(Color::Gray)),
+    ]);
+    f.render_widget(heading, rows[0]);
+    let list = List::new(options.iter().map(|(_, name)| name.as_str()))
+        .highlight_symbol("› ")
+        .highlight_style(Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD));
+    let mut state = ListState::default().with_selected(Some(selected));
+    f.render_stateful_widget(list, rows[1], &mut state);
+}
 
 /// Configuration for a scrollable message dialog
 struct ScrollableDialogConfig {
@@ -233,6 +256,7 @@ Ctrl+C      Quit application
 GENERAL CONTROLS
 ----------------
 ?           Toggle help panel
+,           Open settings
 h           Toggle help panel
 b           Expand/collapse Projects & Labels
 q           Quit application

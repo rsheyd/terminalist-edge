@@ -117,6 +117,7 @@ pub struct AppComponent {
     sidebar_width_override: Option<u16>,
     resizing_sidebar: bool,
     ui_state_path: Option<std::path::PathBuf>,
+    home_view: Option<String>,
     screen_width: u16,
     screen_height: u16,
     smart_view_bar_rect: Rect,
@@ -165,6 +166,7 @@ impl AppComponent {
             sidebar_width_override,
             resizing_sidebar: false,
             ui_state_path,
+            home_view: ui_state.home_view,
             screen_width: 100, // Default width
             screen_height: 50, // Default height
             smart_view_bar_rect: Rect::default(),
@@ -217,40 +219,54 @@ impl AppComponent {
         }
     }
 
-    /// Set initial sidebar selection based on config
-    fn set_initial_sidebar_selection(&mut self) {
-        let selection = match self.config.ui.default_project.as_str() {
-            "inbox" => {
-                // Find inbox project
-                if let Some(inbox) = self.state.projects.iter().find(|p| p.is_inbox_project) {
-                    SidebarSelection::Project(inbox.uuid)
-                } else {
-                    SidebarSelection::Today
-                }
-            }
-            "today" => SidebarSelection::Today,
-            "agenda" => SidebarSelection::Agenda,
-            "tomorrow" => SidebarSelection::Tomorrow,
-            "upcoming" => SidebarSelection::Upcoming,
-            project_id_or_name => {
-                // Try to find project by ID first (parse as UUID), then by name
-                if let Ok(uuid) = Uuid::parse_str(project_id_or_name) {
-                    if let Some(project) = self.state.projects.iter().find(|p| p.uuid == uuid) {
-                        SidebarSelection::Project(project.uuid)
-                    } else if let Some(project) = self.state.projects.iter().find(|p| p.name == project_id_or_name) {
-                        SidebarSelection::Project(project.uuid)
-                    } else {
-                        SidebarSelection::Today
-                    }
-                } else if let Some(project) = self.state.projects.iter().find(|p| p.name == project_id_or_name) {
-                    SidebarSelection::Project(project.uuid)
-                } else {
-                    SidebarSelection::Today
-                }
-            }
-        };
+    const HOME_VIEWS: [(&'static str, &'static str, SidebarSelection); 4] = [
+        ("today", "Today", SidebarSelection::Today),
+        ("agenda", "Agenda", SidebarSelection::Agenda),
+        ("tomorrow", "Tomorrow", SidebarSelection::Tomorrow),
+        ("upcoming", "Upcoming", SidebarSelection::Upcoming),
+    ];
 
-        self.state.sidebar_selection = selection;
+    fn home_selection(&self) -> SidebarSelection {
+        let home = self.home_view.as_deref().unwrap_or(&self.config.ui.default_project);
+        if let Some((_, _, selection)) = Self::HOME_VIEWS.iter().find(|(id, _, _)| *id == home) {
+            return selection.clone();
+        }
+
+        let projects = &self.state.projects;
+        let project = if home == "inbox" {
+            projects.iter().find(|project| project.is_inbox_project)
+        } else {
+            Uuid::parse_str(home)
+                .ok()
+                .and_then(|uuid| projects.iter().find(|project| project.uuid == uuid))
+                .or_else(|| projects.iter().find(|project| project.name == home))
+        };
+        project.map_or(SidebarSelection::Today, |project| {
+            SidebarSelection::Project(project.uuid)
+        })
+    }
+
+    fn settings_dialog(&self) -> DialogType {
+        let home = self.home_selection();
+        let mut options = Vec::new();
+        let mut selected = 0;
+        for (id, name, view) in Self::HOME_VIEWS {
+            if home == view {
+                selected = options.len();
+            }
+            options.push((id.to_string(), name.to_string()));
+        }
+        for project in &self.state.projects {
+            if home == SidebarSelection::Project(project.uuid) {
+                selected = options.len();
+            }
+            options.push((project.uuid.to_string(), format!("Project · {}", project.name)));
+        }
+        DialogType::Settings { options, selected }
+    }
+
+    fn set_initial_sidebar_selection(&mut self) {
+        self.state.sidebar_selection = self.home_selection();
         info!(
             "AppComponent: Set initial sidebar selection to {:?}",
             self.state.sidebar_selection
@@ -314,6 +330,7 @@ impl AppComponent {
                 info!("Global key: Right - switching to next smart view");
                 Action::NavigateToSidebar(selection)
             }
+            KeyCode::Char(',') => Action::ShowDialog(self.settings_dialog()),
             KeyCode::Char('b') => {
                 info!("Global key: 'b' - toggling sidebar visibility");
                 Action::ToggleSidebar
@@ -509,6 +526,21 @@ impl AppComponent {
 
     /// Handle app-level actions that require business logic
     pub async fn handle_app_action(&mut self, action: Action) -> Action {
+        let action = match action {
+            Action::SetHomeView(home) => {
+                let previous = self.home_view.replace(home);
+                if let Err(error) = self.save_ui_state() {
+                    self.home_view = previous;
+                    self.dialog.update(Action::ShowDialog(DialogType::Error(format!(
+                        "Could not save Home view: {error:#}"
+                    ))));
+                    return Action::None;
+                }
+                self.dialog.update(Action::HideDialog);
+                Action::NavigateToSidebar(self.home_selection())
+            }
+            action => action,
+        };
         match action {
             Action::ToggleSidebar => {
                 self.sidebar_collapsed = !self.sidebar_collapsed;
@@ -1461,16 +1493,21 @@ mod screenshot_tests;
 
 impl AppComponent {
     fn persist_ui_state(&self) {
+        if let Err(error) = self.save_ui_state() {
+            log::warn!("Failed to persist UI state: {error:#}");
+        }
+    }
+
+    fn save_ui_state(&self) -> anyhow::Result<()> {
         let Some(path) = &self.ui_state_path else {
-            return;
+            return Ok(());
         };
         let state = UiState {
+            home_view: self.home_view.clone(),
             sidebar_collapsed: self.sidebar_collapsed,
             sidebar_width: self.sidebar_width_override.unwrap_or(SIDEBAR_DEFAULT_WIDTH),
         };
-        if let Err(error) = state.save(path) {
-            log::warn!("Failed to persist UI state: {error:#}");
-        }
+        state.save(path)
     }
 
     fn smart_views() -> [SidebarSelection; 5] {
@@ -1821,6 +1858,42 @@ mod tests {
             order_index: 0,
             parent_uuid: None,
         }
+    }
+
+    #[tokio::test]
+    async fn settings_save_home_by_project_id_and_cancel_without_changing_it() {
+        let (mut app, storage, db_path) = test_app().await;
+        let path = db_path.with_extension("toml");
+        app.ui_state_path = Some(path.clone());
+        app.config.ui.default_project = "upcoming".to_string();
+        let mut focus = project_named("Work Focus");
+        app.state.projects = vec![focus.clone()];
+        let key = |code| EventType::Key(KeyEvent::new(code, KeyModifiers::NONE));
+
+        for code in [KeyCode::Char(','), KeyCode::Down, KeyCode::Esc] {
+            app.handle_event(key(code)).await.unwrap();
+        }
+        assert!(!path.exists());
+        assert_eq!(app.home_selection(), SidebarSelection::Upcoming);
+
+        for code in [KeyCode::Char(','), KeyCode::Down, KeyCode::Enter, KeyCode::Char('b')] {
+            app.handle_event(key(code)).await.unwrap();
+        }
+        assert!(!app.dialog.is_visible());
+        assert_eq!(app.state.sidebar_selection, SidebarSelection::Project(focus.uuid));
+        let saved = UiState::load_or_config(&path, &app.config.ui);
+        assert_eq!(saved.home_view, Some(focus.uuid.to_string()));
+        assert!(saved.sidebar_collapsed);
+
+        app.home_view = saved.home_view;
+        focus.name = "Renamed".to_string();
+        app.state.projects = vec![focus.clone()];
+        app.set_initial_sidebar_selection();
+        assert_eq!(app.state.sidebar_selection, SidebarSelection::Project(focus.uuid));
+        app.state.projects.clear();
+        assert_eq!(app.home_selection(), SidebarSelection::Today);
+        std::fs::remove_file(path).unwrap();
+        cleanup_test_app(app, storage, db_path).await;
     }
 
     #[test]
