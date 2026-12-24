@@ -1592,7 +1592,7 @@ impl Component for DialogComponent {
                         .find(|project| project.uuid == task.project_uuid)
                         .map(|project| project.name.as_str())
                         .unwrap_or("Unknown");
-                    task_dialogs::render_task_details_dialog(
+                    self.scroll_offset = task_dialogs::render_task_details_dialog(
                         f,
                         rect,
                         &task,

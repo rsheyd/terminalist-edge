@@ -18,7 +18,7 @@ pub fn render_task_details_dialog(
     project_name: &str,
     scroll_offset: usize,
     scrollbar_state: &mut ScrollbarState,
-) {
+) -> usize {
     let dialog_area = LayoutManager::centered_rect(80, 80, area);
     f.render_widget(Clear, dialog_area);
 
@@ -61,18 +61,23 @@ pub fn render_task_details_dialog(
     ];
     lines.extend(description.lines().map(|line| Line::from(line.to_string())));
 
-    let content_length = lines.len();
+    let details = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let mut text_area = content_area;
     let visible_height = content_area.height as usize;
+    let mut content_length = details.line_count(text_area.width);
+    if content_length > visible_height && text_area.width > 1 {
+        text_area.width -= 1;
+        content_length = details.line_count(text_area.width);
+    }
     let max_scroll = content_length.saturating_sub(visible_height);
     let clamped_offset = scroll_offset.min(max_scroll);
+    // Ratatui counts possible viewport starts, including offset zero.
     *scrollbar_state = scrollbar_state
-        .content_length(content_length)
+        .content_length(max_scroll + 1)
         .viewport_content_length(visible_height)
         .position(clamped_offset);
 
-    let details = Paragraph::new(lines)
-        .wrap(Wrap { trim: false })
-        .scroll((clamped_offset as u16, 0));
+    let details = details.scroll((clamped_offset as u16, 0));
     let instructions =
         Paragraph::new("e edit title • d edit description • m manage with AI\nEsc close • j/k or ↑/↓ scroll")
             .style(Style::default().fg(Color::Gray))
@@ -80,10 +85,10 @@ pub fn render_task_details_dialog(
             .wrap(Wrap { trim: true });
 
     f.render_widget(block, dialog_area);
-    f.render_widget(details, content_area);
+    f.render_widget(details, text_area);
     f.render_widget(instructions, layout[1]);
 
-    if content_length > visible_height {
+    if text_area.width < content_area.width {
         let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
             .begin_symbol(Some("↑"))
             .end_symbol(Some("↓"))
@@ -91,6 +96,7 @@ pub fn render_task_details_dialog(
             .thumb_symbol("▐");
         f.render_stateful_widget(scrollbar, content_area, scrollbar_state);
     }
+    clamped_offset
 }
 
 pub fn render_task_description_edit_dialog(f: &mut Frame, area: Rect, input_buffer: &str, cursor_position: usize) {

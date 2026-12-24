@@ -58,7 +58,9 @@ fn details_dialog_renders_full_title_and_metadata() {
     let mut scrollbar_state = ratatui::widgets::ScrollbarState::new(0);
 
     terminal
-        .draw(|frame| render_task_details_dialog(frame, frame.area(), &task, "Terminalist", 0, &mut scrollbar_state))
+        .draw(|frame| {
+            render_task_details_dialog(frame, frame.area(), &task, "Terminalist", 0, &mut scrollbar_state);
+        })
         .unwrap();
 
     let rendered = terminal
@@ -74,6 +76,36 @@ fn details_dialog_renders_full_title_and_metadata() {
     assert!(rendered.contains("d edit description"));
     assert!(rendered.contains("m manage with AI"));
     assert!(rendered.contains("j/k or ↑/↓ scroll"));
+
+    let mut terminal = Terminal::new(TestBackend::new(80, 25)).unwrap();
+    let mut task = task;
+    task.description = Some(format!("{}end-marker", "wrapped text ".repeat(40)));
+    terminal
+        .draw(|frame| {
+            render_task_details_dialog(
+                frame,
+                frame.area(),
+                &task,
+                "Terminalist",
+                usize::MAX,
+                &mut scrollbar_state,
+            );
+        })
+        .unwrap();
+    let rendered = terminal
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(rendered.contains("end-marker"), "{rendered}");
+    let buffer = terminal.backend().buffer();
+    let bottom_arrow = buffer.content().iter().position(|cell| cell.symbol() == "↓").unwrap();
+    assert_eq!(
+        buffer.content()[bottom_arrow - buffer.area.width as usize].symbol(),
+        "▐"
+    );
 }
 
 #[test]
