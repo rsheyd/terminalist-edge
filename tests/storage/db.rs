@@ -8,14 +8,29 @@ async fn test_local_storage_creation() {
     let first = LocalStorage::new_at(db_path.clone())
         .await
         .expect("first LocalStorage should be created successfully");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        assert_eq!(db_path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    }
+
     let second = LocalStorage::new_at(db_path.clone())
         .await
         .expect("second LocalStorage should reuse the existing database");
 
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        assert_eq!(db_path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
     // A second startup must not replace the file underneath the first connection.
     first
         .conn
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             DbBackend::Sqlite,
             "INSERT INTO backends \
              (uuid, backend_type, name, is_enabled, credentials, settings) \
@@ -36,7 +51,7 @@ async fn existing_database_gains_task_cache_columns() {
     let database_url = format!("sqlite:{}?mode=rwc", db_path.display());
     let old_database = Database::connect(database_url).await.expect("old database should open");
     old_database
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             DbBackend::Sqlite,
             "CREATE TABLE tasks (
                 uuid TEXT PRIMARY KEY NOT NULL,
@@ -54,7 +69,7 @@ async fn existing_database_gains_task_cache_columns() {
         .expect("existing database should migrate");
     let columns = storage
         .conn
-        .query_all(Statement::from_string(
+        .query_all_raw(Statement::from_string(
             DbBackend::Sqlite,
             "PRAGMA table_info(tasks)".to_owned(),
         ))

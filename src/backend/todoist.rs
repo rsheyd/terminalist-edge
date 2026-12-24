@@ -5,7 +5,9 @@ use super::{
     CreateProjectArgs, CreateTaskArgs, UpdateLabelArgs, UpdateProjectArgs, UpdateTaskArgs,
 };
 use crate::todoist::TodoistWrapper;
+use crate::utils::datetime::format_ymd;
 use async_trait::async_trait;
+use chrono::{DateTime, Local};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -124,17 +126,27 @@ impl TodoistBackend {
         }
     }
 
+    // Both the task API and incremental sync can return a timestamp in the date field.
+    fn due_fields(due: Option<&crate::todoist::Due>) -> (Option<String>, Option<String>) {
+        let Some(due) = due else {
+            return (None, None);
+        };
+        let time = due.datetime.as_deref().filter(|value| !value.is_empty());
+        let Some((day, _)) = due.date.split_once('T') else {
+            return (Some(due.date.clone()), time.map(str::to_owned));
+        };
+
+        let timestamp = time.unwrap_or(&due.date);
+        let local_day = DateTime::parse_from_rfc3339(timestamp)
+            .map(|dt| format_ymd(dt.with_timezone(&Local).date_naive()))
+            .unwrap_or_else(|_| day.to_owned());
+        (Some(local_day), Some(timestamp.to_owned()))
+    }
+
     // Helper: Transform Todoist API task → Backend task
     fn task_to_backend(api_task: &crate::todoist::Task) -> BackendTask {
-        let due_datetime = api_task.due.as_ref().and_then(|due| {
-            due.datetime
-                .clone()
-                .or_else(|| due.date.contains('T').then(|| due.date.clone()))
-        });
-        let due_date = api_task
-            .due
-            .as_ref()
-            .and_then(|due| due.date.split('T').next().map(str::to_string));
+        let (due_date, due_datetime) = Self::due_fields(api_task.due.as_ref());
+
         BackendTask {
             remote_id: api_task.id.clone(),
             content: api_task.content.clone(),
@@ -218,12 +230,7 @@ impl TodoistBackend {
         let project_remote_id = task
             .project_id
             .ok_or_else(|| BackendError::InvalidData(format!("Task {} has no project_id", task.id)))?;
-        let due_datetime = task.due.as_ref().and_then(|due| {
-            due.datetime
-                .clone()
-                .or_else(|| due.date.contains('T').then(|| due.date.clone()))
-        });
-        let due_date = task.due.as_ref().and_then(|due| due.date.split('T').next().map(str::to_string));
+        let (due_date, due_datetime) = Self::due_fields(task.due.as_ref());
 
         Ok(BackendTask {
             remote_id: task.id,
@@ -741,6 +748,7 @@ mod tests {
             "updated_at": "2026-07-18T14:30:00Z",
             "due": {
                 "date": "2026-07-18",
+                "datetime": "",
                 "string": "today",
                 "lang": "en",
                 "is_recurring": false
@@ -754,6 +762,7 @@ mod tests {
         .unwrap();
 
         let task = TodoistBackend::task_to_backend(&api_task);
+        assert_eq!(task.due_datetime, None);
         assert!(task.is_completed);
         assert_eq!(task.completed_at.as_deref(), Some("2026-07-18T14:30:00Z"));
     }
@@ -788,6 +797,27 @@ mod tests {
         assert!(response.items[0].is_deleted);
         assert!(response.labels[0].is_deleted);
         assert!(response.sections[0].is_deleted);
+    }
+
+    #[test]
+    fn incremental_sync_uses_local_day_and_falls_back_to_the_timestamp_in_date() {
+        let timestamp = "2026-07-24T00:30:00+14:00";
+        let task: SyncTask = serde_json::from_value(serde_json::json!({
+            "id": "timed-task",
+            "project_id": "inbox",
+            "due": {
+                "string": "tomorrow at 00:30",
+                "date": timestamp,
+                "datetime": "",
+                "is_recurring": false
+            }
+        }))
+        .unwrap();
+
+        let task = TodoistBackend::sync_task_to_backend(task).unwrap();
+        let local_day = DateTime::parse_from_rfc3339(timestamp).unwrap().with_timezone(&Local);
+        assert_eq!(task.due_date, Some(format_ymd(local_day.date_naive())));
+        assert_eq!(task.due_datetime.as_deref(), Some(timestamp));
     }
 
     #[test]

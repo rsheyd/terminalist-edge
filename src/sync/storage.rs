@@ -830,7 +830,7 @@ mod tests {
                 .unwrap();
             storage
                 .conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     format!(
                         "UPDATE tasks SET is_deleted = 1, deleted_at = CASE remote_id \

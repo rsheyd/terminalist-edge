@@ -468,6 +468,59 @@ impl Action {
     }
 }
 
+#[derive(Debug, Clone)]
+pub enum DialogType {
+    TaskDetails {
+        task: Box<task::Model>,
+    },
+    TaskCreation {
+        default_project_uuid: Option<Uuid>,
+        default_due_date: Option<String>,
+        default_label_uuid: Option<Uuid>,
+    },
+    TaskEdit {
+        task_uuid: Uuid,
+        content: String,
+        project_uuid: Uuid,
+    },
+    TaskDescriptionEdit {
+        task_uuid: Uuid,
+        description: String,
+    },
+    TaskTime {
+        task_uuid: Uuid,
+        current_time: Option<String>,
+    },
+    AiTaskManagement {
+        task: Box<task::Model>,
+        stage: AiAssistStage,
+        proposal: Option<AiTaskProposal>,
+        report: Option<AiExecutionReport>,
+    },
+    ProjectCreation,
+    ProjectEdit {
+        project_uuid: Uuid,
+        name: String,
+    },
+    LabelCreation,
+    LabelEdit {
+        label_uuid: Uuid,
+        name: String,
+    },
+    DeleteConfirmation {
+        item_type: String,
+        item_uuid: Uuid,
+    },
+    EmptyTrashConfirmation {
+        count: usize,
+    },
+    Error(String),
+    Info(String),
+    Help,
+    Logs,
+    TaskSearch,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -565,57 +618,4 @@ mod tests {
             Some(AiProposedActionKind::CompleteTask)
         ));
     }
-}
-
-#[derive(Debug, Clone)]
-pub enum DialogType {
-    TaskDetails {
-        task: Box<task::Model>,
-    },
-    TaskCreation {
-        default_project_uuid: Option<Uuid>,
-        default_due_date: Option<String>,
-        default_label_uuid: Option<Uuid>,
-    },
-    TaskEdit {
-        task_uuid: Uuid,
-        content: String,
-        project_uuid: Uuid,
-    },
-    TaskDescriptionEdit {
-        task_uuid: Uuid,
-        description: String,
-    },
-    TaskTime {
-        task_uuid: Uuid,
-        current_time: Option<String>,
-    },
-    AiTaskManagement {
-        task: Box<task::Model>,
-        stage: AiAssistStage,
-        proposal: Option<AiTaskProposal>,
-        report: Option<AiExecutionReport>,
-    },
-    ProjectCreation,
-    ProjectEdit {
-        project_uuid: Uuid,
-        name: String,
-    },
-    LabelCreation,
-    LabelEdit {
-        label_uuid: Uuid,
-        name: String,
-    },
-    DeleteConfirmation {
-        item_type: String,
-        item_uuid: Uuid,
-    },
-    EmptyTrashConfirmation {
-        count: usize,
-    },
-    Error(String),
-    Info(String),
-    Help,
-    Logs,
-    TaskSearch,
 }

@@ -61,6 +61,22 @@ impl LocalStorage {
             std::fs::create_dir_all(parent).context("Failed to create database directory")?;
         }
 
+        #[cfg(unix)]
+        if db_path != std::path::Path::new(":memory:") {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+            // The cache contains backend credentials. Restrict access before SQLite opens it.
+            let file = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .mode(0o600)
+                .open(&db_path)
+                .context("Failed to open local cache")?;
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .context("Failed to restrict local cache permissions")?;
+        }
+
         let database_url = format!("sqlite:{}?mode=rwc", db_path.display());
 
         let mut opt = ConnectOptions::new(database_url);
@@ -68,17 +84,10 @@ impl LocalStorage {
             .min_connections(1)
             .connect_timeout(Duration::from_secs(8))
             .idle_timeout(Duration::from_secs(3600))
-            .sqlx_logging(false);
+            .sqlx_logging(false)
+            .map_sqlx_sqlite_opts(|options| options.foreign_keys(true));
 
         let conn = Database::connect(opt).await?;
-
-        // Enable foreign keys for SQLite
-        conn.execute(Statement::from_string(
-            DbBackend::Sqlite,
-            "PRAGMA foreign_keys = ON;".to_owned(),
-        ))
-        .await?;
-
         let storage = LocalStorage { conn };
         storage.init_schema().await?;
 
@@ -102,14 +111,14 @@ impl LocalStorage {
 
         for mut statement in table_statements {
             statement.if_not_exists();
-            self.conn.execute(backend.build(&statement)).await?;
+            self.conn.execute(&statement).await?;
         }
 
         // Lightweight migration for databases created before completion timestamps
         // were cached. SQLite does not support `ADD COLUMN IF NOT EXISTS`.
         let task_columns = self
             .conn
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 DbBackend::Sqlite,
                 "PRAGMA table_info(tasks)".to_owned(),
             ))
@@ -121,7 +130,7 @@ impl LocalStorage {
         });
         if !has_completed_at {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "ALTER TABLE tasks ADD COLUMN completed_at TEXT".to_owned(),
                 ))
@@ -135,7 +144,7 @@ impl LocalStorage {
         });
         if !has_deleted_at {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "ALTER TABLE tasks ADD COLUMN deleted_at TEXT".to_owned(),
                 ))
@@ -148,7 +157,7 @@ impl LocalStorage {
         });
         if has_is_deleted {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "UPDATE tasks SET deleted_at = CURRENT_TIMESTAMP WHERE is_deleted = 1 AND deleted_at IS NULL"
                         .to_owned(),
@@ -166,7 +175,7 @@ impl LocalStorage {
 
         for index_sql in indexes {
             self.conn
-                .execute(Statement::from_string(DbBackend::Sqlite, index_sql.to_owned()))
+                .execute_raw(Statement::from_string(DbBackend::Sqlite, index_sql.to_owned()))
                 .await?;
         }
 
