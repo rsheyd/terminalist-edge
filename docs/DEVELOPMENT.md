@@ -61,13 +61,15 @@ both PNG files visually before committing them.
 
 ## CI/CD
 
-GitHub Actions workflow is configured in `.github/workflows/ci.yml` with:
+The README badge tracks `.github/workflows/ci.yml`, which runs these checks on code changes:
 - Format checking with rustfmt
 - Linting with clippy
-- Testing on multiple Rust versions and OSes
+- Tests and release builds on Linux and Windows
 - MSRV 1.94 build job
 - Smoke tests for `--help` and `--version`
 - Security auditing
+
+The separate `.github/workflows/macos.yml` workflow reports macOS results on each pull request and in GitHub Actions. Both workflows call `rust-tests.yml` for tests, release builds, and smoke tests. They use stable Rust on pushes and pull requests and Rust beta on Mondays.
 
 ## Contributing
 

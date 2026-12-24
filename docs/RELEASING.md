@@ -14,7 +14,7 @@ The [release script](../scripts/create-github-release.sh) publishes a source-onl
 2. Choose the next stable version. Set `version` in `Cargo.toml` and run `cargo check` to refresh `Cargo.lock`.
 3. Put the release notes first in `CHANGELOG.md`, under a heading like `## [0.7.4] - Unreleased`. Use a dated heading such as `## [0.7.4] - 2026-12-24` if you already know the release date. The script uses everything up to the next level-two heading.
 4. Update the latest release link, source checkout command, and build requirements in `README.md`. The checkout command must match the new tag, for example `git checkout v0.7.4`.
-5. Review and commit the release preparation. Check the [CI run](https://github.com/rsheyd/terminalist-edge/actions/workflows/ci.yml) for the code being released.
+5. Review and commit the release preparation. Check the [CI run](https://github.com/rsheyd/terminalist-edge/actions/workflows/ci.yml) and the [macOS run](https://github.com/rsheyd/terminalist-edge/actions/workflows/macos.yml) for the code being released.
 
    ```bash
    git diff --check
