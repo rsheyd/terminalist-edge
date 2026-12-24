@@ -1,5 +1,6 @@
 # Terminalist workspace
 
+- Follow the guidelines in [CONTRIBUTING.md](CONTRIBUTING.md) when making changes.
 - Preserve the Todoist/local-cache distinction: remote deletion happens before local tombstoning.
 - Run `cargo fmt --all -- --check` and `cargo test` after Rust changes.
 
