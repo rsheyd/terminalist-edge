@@ -30,7 +30,7 @@ async fn test_local_storage_creation() {
     // A second startup must not replace the file underneath the first connection.
     first
         .conn
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             DbBackend::Sqlite,
             "INSERT INTO backends \
              (uuid, backend_type, name, is_enabled, credentials, settings) \
@@ -51,7 +51,7 @@ async fn existing_database_gains_task_cache_columns() {
     let database_url = format!("sqlite:{}?mode=rwc", db_path.display());
     let old_database = Database::connect(database_url).await.expect("old database should open");
     old_database
-        .execute(Statement::from_string(
+        .execute_raw(Statement::from_string(
             DbBackend::Sqlite,
             "CREATE TABLE tasks (
                 uuid TEXT PRIMARY KEY NOT NULL,
@@ -69,7 +69,7 @@ async fn existing_database_gains_task_cache_columns() {
         .expect("existing database should migrate");
     let columns = storage
         .conn
-        .query_all(Statement::from_string(
+        .query_all_raw(Statement::from_string(
             DbBackend::Sqlite,
             "PRAGMA table_info(tasks)".to_owned(),
         ))

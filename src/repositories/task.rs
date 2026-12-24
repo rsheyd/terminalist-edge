@@ -99,7 +99,7 @@ impl TaskRepository {
     where
         C: ConnectionTrait,
     {
-        use sea_orm::sea_query::Expr;
+        use sea_orm::sea_query::{Expr, ExprTrait};
         Ok(task::Entity::find()
             .filter(task::Column::IsDeleted.eq(false))
             .filter(

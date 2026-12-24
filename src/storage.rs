@@ -111,14 +111,14 @@ impl LocalStorage {
 
         for mut statement in table_statements {
             statement.if_not_exists();
-            self.conn.execute(backend.build(&statement)).await?;
+            self.conn.execute(&statement).await?;
         }
 
         // Lightweight migration for databases created before completion timestamps
         // were cached. SQLite does not support `ADD COLUMN IF NOT EXISTS`.
         let task_columns = self
             .conn
-            .query_all(Statement::from_string(
+            .query_all_raw(Statement::from_string(
                 DbBackend::Sqlite,
                 "PRAGMA table_info(tasks)".to_owned(),
             ))
@@ -130,7 +130,7 @@ impl LocalStorage {
         });
         if !has_completed_at {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "ALTER TABLE tasks ADD COLUMN completed_at TEXT".to_owned(),
                 ))
@@ -144,7 +144,7 @@ impl LocalStorage {
         });
         if !has_deleted_at {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "ALTER TABLE tasks ADD COLUMN deleted_at TEXT".to_owned(),
                 ))
@@ -157,7 +157,7 @@ impl LocalStorage {
         });
         if has_is_deleted {
             self.conn
-                .execute(Statement::from_string(
+                .execute_raw(Statement::from_string(
                     DbBackend::Sqlite,
                     "UPDATE tasks SET deleted_at = CURRENT_TIMESTAMP WHERE is_deleted = 1 AND deleted_at IS NULL"
                         .to_owned(),
@@ -175,7 +175,7 @@ impl LocalStorage {
 
         for index_sql in indexes {
             self.conn
-                .execute(Statement::from_string(DbBackend::Sqlite, index_sql.to_owned()))
+                .execute_raw(Statement::from_string(DbBackend::Sqlite, index_sql.to_owned()))
                 .await?;
         }
 

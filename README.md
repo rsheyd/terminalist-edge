@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/rsheyd/terminalist-edge/actions/workflows/ci.yml/badge.svg)](https://github.com/rsheyd/terminalist-edge/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/rsheyd/terminalist-edge)](https://github.com/rsheyd/terminalist-edge/releases)
-[![Rust 1.92+](https://img.shields.io/badge/rust-1.92%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust 1.94+](https://img.shields.io/badge/rust-1.94%2B-orange.svg)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Terminalist Edge is an independently maintained downstream edition of [Terminalist](https://github.com/romaintb/terminalist), a keyboard-first Todoist client for the terminal. Edge develops expanded task-management workflows—including smart views, recoverable local Trash, incremental synchronization, task editing, and review-first AI proposals—while remaining open to contributing suitable changes upstream.
@@ -31,7 +31,7 @@ Inherited Terminalist capabilities include local SQLite caching, project and lab
 
 ## Requirements
 
-- Rust 1.92 or later; the repository pins the expected toolchain in `rust-toolchain.toml`
+- Rust 1.94 or later; the repository pins the expected toolchain in `rust-toolchain.toml`
 - A Todoist account and personal API token
 - A terminal with standard TUI and color support
 - An OpenAI API key only if you choose to use AI task management
