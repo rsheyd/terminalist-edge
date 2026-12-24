@@ -15,7 +15,7 @@ Terminalist Edge is an independently maintained downstream edition of [Terminali
 
 Terminalist Edge is experimental software that can create, edit, complete, and delete real Todoist data. Review the limitations and start with data you can recover.
 
-The latest GitHub release is `v0.7.2`. It is source-only and has no prebuilt assets. The `main` branch currently identifies itself as `0.7.3` and contains changes made after that release.
+The latest GitHub release is [v0.7.3](https://github.com/rsheyd/terminalist-edge/releases/tag/v0.7.3). It is distributed as source code.
 
 Homebrew, AUR, crates.io, and other packages named `terminalist` currently install the upstream project, not Terminalist Edge. This repository also retains the upstream `terminalist` crate, binary, configuration, and local-data names for compatibility, so installing Edge can replace an upstream `terminalist` command and both editions can address the same local files. Back up the Terminalist data directory before switching editions and do not alternate between them unless their schema compatibility has been verified.
 
@@ -33,7 +33,7 @@ Inherited Terminalist capabilities include local SQLite caching, project and lab
 
 ## Requirements
 
-- Rust 1.94 or later; the repository pins the expected toolchain in `rust-toolchain.toml`
+- Rust 1.94 or later. The repository uses the stable toolchain in `rust-toolchain.toml`.
 - A Todoist account and personal API token
 - A terminal with standard TUI and color support
 - An OpenAI API key only if you choose to use AI task management
@@ -45,7 +45,7 @@ Install the latest published Edge release:
 ```bash
 git clone https://github.com/rsheyd/terminalist-edge.git
 cd terminalist-edge
-git checkout v0.7.2
+git checkout v0.7.3
 cargo install --locked --path .
 ```
 

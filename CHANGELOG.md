@@ -5,13 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.7.3] - 2026-08-10
+## [0.7.3] - 2026-12-24
 
 ### Changed
-- **New Task Navigation** - Use Tab to move between task content, schedule, and project fields, and Left/Right to select a project while its field is focused
+
+- **New task navigation** — Press Tab to move between content, schedule, and project. Use Left and Right in the project field to select a project or Inbox.
+- **Build requirement** — Building from source now requires Rust 1.94 or later. Edge uses SeaORM 2.0.4, SQLx 0.9.1, and bundled SQLite 3.54.1.
+- **Documentation** — Updated the screenshots and added a [comparison with upstream Terminalist](https://github.com/rsheyd/terminalist-edge/blob/v0.7.3/docs/UPSTREAM_DIFFERENCES.md).
 
 ### Fixed
-- **Completed Smart-View Tasks** - Keep completed tasks cached for Today history without showing them in Tomorrow or Upcoming
+
+- **Completed tasks** — Tomorrow and Upcoming now show only incomplete tasks. Today retains its completion history.
+- **Timed tasks** — Both full and incremental sync use the local calendar day for offset-bearing due timestamps. When Todoist sends an empty time field, Edge uses the timestamp in the date field if available.
+- **Cache integrity** — Every SQLite connection now enforces foreign keys.
+
+### Security
+
+- **Local cache** — On Unix, Edge creates the database with owner-only read and write permissions (`0600`) and applies those permissions to existing caches on startup.
+- **Dependencies** — Updated SQLite to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html) and refreshed HTTP, TLS, JSON, and runtime dependencies. The SQLite upgrade also removes the affected `rkyv` dependency from the lockfile.
 
 ## [0.7.2] - 2026-08-03
 
