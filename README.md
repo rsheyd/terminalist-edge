@@ -7,6 +7,8 @@
 
 Terminalist Edge is an independently maintained downstream edition of [Terminalist](https://github.com/romaintb/terminalist), a keyboard-first Todoist client for the terminal. Edge develops expanded task-management workflows—including smart views, recoverable local Trash, incremental synchronization, task editing, and review-first AI proposals—while remaining open to contributing suitable changes upstream.
 
+[Compare Terminalist Edge with upstream Terminalist](docs/UPSTREAM_DIFFERENCES.md) for differences in shortcuts, sync, and local data.
+
 <img src="docs/images/screenshot1.png" width="48%" alt="Terminalist Edge task list and smart views"> <img src="docs/images/screenshot2.png" width="48%" alt="Terminalist Edge task details">
 
 ## Status and distribution
@@ -27,7 +29,7 @@ Homebrew, AUR, crates.io, and other packages named `terminalist` currently insta
 - Locally retained Trash records for 30 days after remote deletion, with recreation-based restore
 - Review-first OpenAI proposals with bounded, read-only project/task lookup tools and explicit confirmation before proposed Todoist mutations
 
-Inherited Terminalist capabilities include local SQLite caching, project and label browsing, task search, keyboard and mouse navigation, configurable display settings, and periodic or manual Todoist synchronization.
+Inherited Terminalist capabilities include local SQLite caching, project and label browsing, task search, keyboard and mouse navigation, configurable display settings, and Todoist synchronization at startup and on request.
 
 ## Requirements
 
