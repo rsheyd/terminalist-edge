@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.4] - Unreleased
+
+### Added
+
+- **Settings** — Press `,` to choose a project or smart view as your Home view. Press Enter to open it and save it for future launches. The saved choice takes precedence over `default_project` in your config.
+
+### Fixed
+
+- **Task details** — Scrolling now accounts for wrapped text, so you can reach the end of long descriptions.
+
 ## [0.7.3] - 2026-12-24
 
 ### Changed
