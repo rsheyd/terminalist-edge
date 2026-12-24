@@ -1,88 +1,46 @@
-# Release Process
+# Releasing Terminalist Edge
 
-Terminalist releases are tagged from a clean `main` branch and published as GitHub releases. The
-Git tag, Cargo package version, changelog heading, and GitHub release title must use the same
-semantic version.
+The [release script](../scripts/create-github-release.sh) publishes a source-only GitHub release for `rsheyd/terminalist-edge`. Run it with Bash, Git, the Rust toolchain, and an authenticated GitHub CLI (`gh auth login`). You need permission to push to `main` and create tags and releases.
 
 ## Prepare the release
 
-1. Synchronize `main` with the release repository and confirm the working tree is clean:
+1. Start on a clean, up-to-date `main`. The `origin` remote should point to Terminalist Edge.
 
    ```bash
    git switch main
    git pull --ff-only origin main
-   git status --short --branch
    ```
 
-2. Choose a semantic version such as `0.7.2`. Replace any development suffix in `Cargo.toml` and
-   update `Cargo.lock` with:
+2. Choose the next stable version. Set `version` in `Cargo.toml` and run `cargo check` to refresh `Cargo.lock`.
+3. Put the release notes first in `CHANGELOG.md`, under a heading like `## [0.7.4] - Unreleased`. Use a dated heading such as `## [0.7.4] - 2026-12-24` if you already know the release date. The script uses everything up to the next level-two heading.
+4. Update the latest release link, source checkout command, and build requirements in `README.md`. The checkout command must match the new tag, for example `git checkout v0.7.4`.
+5. Review and commit the release preparation. Check the [CI run](https://github.com/rsheyd/terminalist-edge/actions/workflows/ci.yml) for the code being released.
 
    ```bash
-   cargo check
+   git diff --check
+   git diff
+   git add Cargo.toml Cargo.lock CHANGELOG.md README.md
+   git commit -m "Prepare Terminalist Edge 0.7.4"
    ```
 
-3. Convert the matching development section in `CHANGELOG.md` to a dated stable heading, such as
-   `## [0.7.2] - 2026-08-03`. Summarize all user-visible changes since the previous release tag.
+## Preview and publish
 
-4. Review `README.md` for affected features, installation instructions, minimum Rust version, and
-   documentation links.
-
-## Validate and commit
-
-Run the required checks:
+Preview the version, proposed date, and exact notes without modifying files or contacting GitHub.
 
 ```bash
-cargo fmt --all -- --check
-cargo test
-cargo run -- --version
+./scripts/create-github-release.sh --dry-run
 ```
 
-The reported version must match the intended release. Review the complete diff, then commit the
-release preparation:
+When ready, run the script without arguments to publish.
 
 ```bash
-git diff --check
-git diff
-git add Cargo.toml Cargo.lock CHANGELOG.md README.md docs/README.md docs/RELEASING.md AGENTS.md
-git commit -m "Prepare 0.7.2 release"
+./scripts/create-github-release.sh
 ```
 
-Replace `0.7.2` with the actual release version in this and later commands.
+The script checks the version and clean branch, runs formatting and locked tests, and compares the binary's `--version` output with the changelog. It dates an `Unreleased` entry in UTC and commits the change. It then pushes `main` and the annotated tag together, creates the GitHub release from those notes, and displays the published release.
 
-## Tag and publish
-
-Create an annotated tag on the validated release commit and push both the commit and tag:
-
-```bash
-git tag -a v0.7.2 -m "Terminalist 0.7.2"
-git push origin main
-git push origin v0.7.2
-```
-
-Create the GitHub release using the matching changelog section as the release notes:
-
-```bash
-gh release create v0.7.2 \
-  --repo rsheyd/terminalist-edge \
-  --title "Terminalist 0.7.2" \
-  --notes-file /path/to/release-notes.md \
-  --verify-tag
-```
-
-Use a temporary release-notes file containing only the relevant changelog section, without its
-heading. Do not use automatically generated notes without reviewing them against the changelog.
-
-## Verify the published release
-
-```bash
-git ls-remote --tags origin refs/tags/v0.7.2
-gh release view v0.7.2 --repo rsheyd/terminalist-edge
-```
-
-Confirm that the tag resolves to the intended commit, the release is not accidentally marked as a
-draft or prerelease, and its title and notes match the changelog.
+If GitHub creation fails after the push, rerun the script from the same commit. It reuses a matching annotated tag and reports an existing stable release. If the tag points elsewhere, stop and inspect it before proceeding. The script never force-pushes or moves a tag.
 
 ## Begin the next development cycle
 
-When development resumes, advance `Cargo.toml` and `Cargo.lock` to the next planned development
-version, for example `0.7.3-dev.1`, and add a corresponding changelog section in a separate commit.
+When development resumes, advance `Cargo.toml` and `Cargo.lock` to the next planned development version, for example `0.7.5-dev.1`, and add a corresponding changelog section in a separate commit.
